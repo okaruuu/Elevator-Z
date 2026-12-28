@@ -1,0 +1,6 @@
+html,body,#wrap,#game{margin:0;width:100%;height:100%;overflow:hidden;background:#000}
+body{position:fixed;touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+#name{display:none;position:fixed;left:50%;bottom:2%;transform:translateX(-50%);width:15ch;padding:6px;text-align:center;font:bold 16px monospace;background:#111;color:#fff;border:2px solid #eee;user-select:text;-webkit-user-select:text}
+#code{display:none;position:fixed;left:50%;top:52%;transform:translateX(-50%);width:8ch;padding:8px;text-align:center;text-transform:uppercase;font:bold 20px monospace;background:#111;color:#fff;border:2px solid #eee;user-select:text;-webkit-user-select:text}
+#rotate{display:none;position:fixed;inset:0;z-index:9;background:#000;color:#eee;font:bold 22px monospace;align-items:center;justify-content:center;text-align:center}
+@media (orientation:portrait){#rotate{display:flex}}
