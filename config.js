@@ -20,7 +20,9 @@ EZ.ENEMIES={crawler:{hp:30,speed:125,r:11,reach:28,windup:.3,cool:.8,coin:4},
  leech:{hp:16,speed:170,r:8,reach:22,windup:.22,cool:.7,coin:3},
  pod:{hp:90,speed:0,r:13,reach:0,windup:1,cool:3.5,coin:12,spawns:'leech'},
  hollow:{hp:55,speed:150,r:11,reach:170,windup:.3,cool:1,coin:12,charges:500,hide:130},
+ bat:{hp:18,speed:150,r:9,reach:110,windup:.25,cool:.9,coin:4,charges:330,strafe:true},
  lurker:{hp:65,speed:60,r:12,reach:160,windup:.4,cool:1.1,coin:11,charges:460,hide:105}};
+EZ.DIFF={easy:{hp:5,price:.7,coin:1.5},medium:{hp:4,price:.85,coin:1.25},hard:{hp:3,price:1,coin:1}};EZ.diff='hard';
 EZ.FINAL=5;EZ.COIN_SCALE=[1,1.5,2,2.5,3];EZ.BUILT=5;
 EZ.SHOP=`Sushi: +1 health|115|eat+1
 Ramen: +2 health|190|eat+2
@@ -39,7 +41,10 @@ Trigger spring: fire rate|100|rate*.85`.split('\n').map(l=>{const [name,cost,mod
 EZ.BASE={dmg:1,rate:1,reload:1,mag:1,bspd:1,range:1,spread:0,multi:0,pierce:0,bounce:0,crit:0,critMul:2,explode:0,chain:0,homing:0,knock:0,size:0,back:0,
  speed:165,dashCd:3,dashTime:.16,dashDmg:0,dashReload:0,maxHp:3,heal:0,inv:1,shield:0,revive:0,vamp:0,magnet:0,coinMul:1,discount:1,refills0:0,slots:0,extra:0,vision:1,cone:1,shops:0};
 // icon|name|text|changes
-EZ.UPGRADES=`HR|Hollow rounds|+35% damage|dmg*1.35
+EZ.UPGRADES=`TB|Twin barrels (rare)|Fire 3 ways, a bit slower|multi+2 rate*1.15
+RS|Ricochet storm (rare)|Shots bounce and pierce|bounce+2 pierce+1
+LR|Living rounds (rare)|Shots seek and explode|homing+1 explode+40
+HR|Hollow rounds|+35% damage|dmg*1.35
 HS|Heavy slugs|+70% damage, slower fire|dmg*1.7 rate*1.3
 HT|Hair trigger|Fire 25% faster|rate*.75
 OC|Overclock|Much faster, less accurate|rate*.65 spread+.12

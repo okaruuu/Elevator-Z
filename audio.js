@@ -15,6 +15,7 @@ const SFX={
  rifle:()=>{noise(.12,.45,3500);tone(420,70,.12,.25)},laser:()=>{tone(2200,180,.3,.22,'sawtooth');tone(90,45,.3,.3,'sine')},
  lift:()=>{tone(48,62,3.2,.35,'sawtooth');noise(3.2,.25,220);for(let i=0;i<7;i++)noise(.05,.2,900,ctx.currentTime+i*.45)},
  shatter:()=>{noise(.3,.5,7000);[1800,1300,900].forEach((f,i)=>tone(f,f*.6,.1,.15,'square',ctx.currentTime+i*.05))},
+ boom:()=>{const t=ctx.currentTime;tone(90,28,1.1,.8,'sine',t);noise(.6,.5,500,t);noise(.05,.5,9000,t);tone(55,52,1.6,.25,'sawtooth',t)},
  ding:()=>{tone(1318,1318,.7,.2,'sine');tone(1046,1046,.9,.16,'sine',ctx.currentTime+.18)},slide:()=>{noise(.8,.4,700);tone(70,52,.8,.2,'triangle')},minigun:()=>noise(.035,.2,2500),launcher:()=>{tone(120,35,.35,.45,'sine');noise(.3,.4,600)},
  heal:()=>[523,784].forEach((f,i)=>tone(f,f,.12,.2,'triangle',ctx.currentTime+i*.09)),maxup:()=>[523,659,784,1046].forEach((f,i)=>tone(f,f,.16,.2,'square',ctx.currentTime+i*.08)),
  empty:()=>tone(140,110,.08,.2),equip:()=>{noise(.06,.3,5000);tone(300,600,.1,.15)},eshot:()=>tone(330,200,.08,.07,'sawtooth'),
@@ -27,6 +28,10 @@ const SFX={
  door:()=>{noise(.5,.45,350);tone(90,45,.5,.3)},warn:()=>tone(740,740,.14,.15),
  win:()=>[392,523,659,784].forEach((f,i)=>tone(f,f,.22,.18,'square',ctx.currentTime+i*.13)),
  die:()=>[330,262,196,131].forEach((f,i)=>tone(f,f*.9,.3,.25,'sawtooth',ctx.currentTime+i*.2))};
+// Gunshot: sharp crack, noisy body, low thump and a short echo off the walls.
+const gun=(body,len,thump,vol)=>{const t=ctx.currentTime;noise(.018,vol,12000,t);noise(len,vol*.9,body,t);tone(thump,35,len*.9,vol*.7,'sine',t);noise(len*1.4,vol*.18,900,t+.09)};
+Object.assign(SFX,{pistol:()=>gun(2600,.11,190,.5),smg:()=>gun(3200,.07,160,.32),minigun:()=>gun(2800,.05,130,.26),rifle:()=>gun(3800,.18,150,.6),revolver:()=>gun(2200,.24,120,.7),shotgun:()=>{gun(1600,.3,95,.85);noise(.06,.3,3000,ctx.currentTime+.38)},launcher:()=>{gun(700,.35,80,.7);noise(.3,.2,1800)},
+ hit:()=>{noise(.05,.25,1400);tone(140,70,.06,.18,'sine')},kill:()=>{noise(.3,.35,700);tone(110,35,.25,.3,'sine')},coin:()=>{tone(1760,1760,.06,.08,'triangle');tone(2637,2637,.14,.07,'triangle',ctx.currentTime+.05)},dash:()=>{noise(.22,.35,2200);noise(.1,.2,9000)}});
 A.play=n=>{A.played[n]=(A.played[n]||0)+1;if(ctx&&ctx.state==='running')SFX[n]()};
 // One 16-step loop per floor: tempo, wave, bass roots and melody ratios all change.
 const SONGS=[[.21,'triangle',[55,55,65.4,49],[4,0,0,4.76,0,0,6,0]],[.17,'sawtooth',[41,41,49,36.7],[4,0,4,0,5.34,0,4.76,0]],
@@ -37,11 +42,13 @@ function music(){
  if(A.ride)return;
  const [slow,wave,roots,mel]=SONGS[(A.level||1)-1],len=A.boss?slow*.6:slow;
  while(next<ctx.currentTime+.2){
-  const i=step%16,root=roots[(step/16|0)%4],n=mel[i%8];
-  if(i%4===0){tone(root,root,len*3,.18,wave==='square'?'triangle':wave,next);if(A.boss||A.level===5){tone(120,40,.12,.35,'sine',next);tone(100,38,.12,.25,'sine',next+.16)}}
-  if(n)tone(root*n,root*n*(A.level===5?.96:1),len*1.5,.05,wave,next);
-  if(A.boss){tone(root*2,root*2,len*.8,.09,'sawtooth',next);if(i%2)noise(.04,.1,8000,next)}
-  else if(i%8===4)noise(.03,.08,5000,next);
+  const i=step%16,root=roots[(step/16|0)%4],n=mel[i%8],hot=A.boss;
+  if(i===0){tone(root,root,len*16,.09,'sine',next);tone(root*1.5,root*1.5,len*16,.04,'triangle',next)}
+  if(i%8===0||i===10||(hot&&i%4===0))tone(110,38,.22,.4,'sine',next);
+  if(i%8===4){noise(.14,.22,2400,next);tone(190,120,.08,.12,'triangle',next)}
+  if(hot||i%2===0)noise(.02,i%4?.04:.07,9000,next);
+  if(i%4===0||i%8===6)tone(root*2,root*2,len*1.8,.13,'triangle',next);
+  if(n&&(step/32|0)%2)tone(root*n,root*n,len*2.5,.035,'triangle',next);
   next+=len;step++;
  }
 }

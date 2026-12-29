@@ -16,8 +16,8 @@ EZ.create=function(seed,ids=['p1'],carry={},floor=1,shops=Object.values(carry).s
  const s={floor:f,level:floor,n:0,players:{},enemies:[],bullets:[],items:[],zaps:[],vents:[],ice:[],acid:[],time:0,boss:null,door:'closed',phase:'arrive',seed,shops,t:3.3,wait:'',msg:'Find the boss chamber',msgT:4};
  const at=(r,dx,dy)=>({x:(r.cx+dx)*T,y:(r.cy+dy)*T}),item=(type,p,x)=>s.items.push({id:++s.n,type,...p,...x});
  ids.forEach((id,i)=>{
-  const p=s.players[id]=carry[id]||{id,...EZ.BASE,hp:3,weapon:'pistol',coins:0,shots:0,taken:[],kills:0};
-  Object.assign(p,at(f.rooms[0],(i%3-1)*1.1,(i/3|0)*1.1),{down:0,revive_t:0,offers:[],picked:false,hp:Math.max(1,p.hp),r:10,ammo:EZ.mag(p),cool:0,reloading:0,hurt:0,dash:0,dashWait:0,aim:0,barrier:Math.max(p.shield,p.barrier||0)});
+  const p=s.players[id]=carry[id]||{id,...EZ.BASE,hp:EZ.DIFF[EZ.diff].hp,maxHp:EZ.DIFF[EZ.diff].hp,weapon:'pistol',coins:0,shots:0,taken:[],kills:0};
+  Object.assign(p,at(f.rooms[0],(i%3-1)*1.1,(i/3|0)*1.1),{down:0,revive_t:0,offers:[],picked:false,hp:Math.max(1,p.hp),r:10,ammo:EZ.mag(p),cool:0,reloading:0,hurt:0,dash:0,dashWait:0,charge:0,aim:0,barrier:Math.max(p.shield,p.barrier||0)});
  });
  f.rooms.forEach(r=>{
   if(['combat','treasure','special'].includes(r.type)){
@@ -27,7 +27,8 @@ EZ.create=function(seed,ids=['p1'],carry={},floor=1,shops=Object.values(carry).s
   }
   if(floor===2&&(r.type==='combat'||r.type==='special'))[[-4,1],[0,-2],[3,2]].forEach(([x,y])=>s.vents.push({...at(r,x,y),off:rnd()*3}));
   if(floor===3&&(r.type==='combat'||r.type==='special'))[[-3,1],[2,-1]].forEach(([x,y])=>s.ice.push(at(r,x,y)));
-  if(r.type==='treasure'||r.type==='special')[-3,3].forEach(d=>item('crate',at(r,d,-2)));
+  s.enemies.forEach((e,i)=>{if(i%5===2&&e.kind!=='bat'){const d=EZ.ENEMIES.bat;Object.assign(e,{kind:'bat',r:d.r,hp:d.hp*(1+(floor-1)*.3)})}});
+  if(r.type==='treasure'||r.type==='special')[-3,3].forEach(d=>item('chest',at(r,d,-2)));
   if(r.type==='shop'){item('keeper',at(r,0,-2.4));item('counter',at(r,0,-1));s.stock=EZ.SHOP.map(it=>[rnd(),it]).sort((a,b)=>a[0]-b[0]).filter(([,it])=>it.name!=='Riot shield').slice(0,2).concat([[0,EZ.SHOP.find(it=>it.name==='Riot shield')]]).map(([,it])=>{const gun=['shotgun','smg','revolver','rifle','laser','minigun','launcher'][rnd()*7|0];return{...it,gun,name:it.mods==='gun'?'Gun: '+gun:it.name}});}
   if(r.type==='gun')['shotgun','smg','revolver','rifle','laser','minigun','launcher'].sort(()=>rnd()-.5).slice(0,3).forEach((g,i)=>item('gun',at(r,(i-1)*3,0),{gun:g}));
  });
@@ -54,19 +55,19 @@ function fire(s,p,w){
  const n=w.pellets+p.multi,sp=w.spread+p.spread+(p.multi?.12*p.multi:0),v=w.speed*p.bspd;
  const angles=[...Array(n)].map((_,i)=>p.aim+(n>1?(i/(n-1)-.5)*sp:(s.floor.rnd()-.5)*sp));
  if(p.back)angles.push(p.aim+Math.PI);
- angles.forEach(a=>s.bullets.push({id:++s.n,x:p.x,y:p.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,friendly:p,life:w.range*p.range/v,dmg:w.dmg*p.dmg,pierce:p.pierce+(w.pierce||0),boom:p.explode+(w.explode||0),bounce:p.bounce,size:p.size,hit:[]}));
+ angles.forEach(a=>s.bullets.push({id:++s.n,x:p.x,y:p.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,friendly:p,w:p.weapon,life:w.range*p.range/v,dmg:w.dmg*p.dmg,pierce:p.pierce+(w.pierce||0),boom:p.explode+(w.explode||0),bounce:p.bounce,size:p.size,hit:[]}));
 }
 EZ.nearUse=(s,p)=>{
  if(s.door==='closed'&&s.floor.door.some(([x,y])=>Math.hypot((x+.5)*T-p.x,(y+.5)*T-p.y)<56))return{type:'door'};
  return s.items.find(i=>(i.type==='counter'||i.type==='gun')&&dist(i,p)<(i.type==='gun'?34:52));
 };
-EZ.price=(i,p)=>Math.round(i.cost*p.discount);
+EZ.price=(i,p)=>Math.round(i.cost*p.discount*EZ.DIFF[EZ.diff].price);
 function use(s,p){
  const t=EZ.nearUse(s,p);if(!t)return;
  if(t.type==='door'){s.door='open';return say(s,'Chamber open')}
  if(t.type==='gun'){const old=p.weapon;p.weapon=t.gun;t.gun=old;p.ammo=EZ.mag(p);p.reloading=0;return say(s,'Equipped '+p.weapon)}
 }
-function reward(s,v){const all=Object.values(s.players),k=EZ.COIN_SCALE[Math.min(5,all.length)-1];all.forEach(p=>p.coins+=Math.round(v*k*p.coinMul))}
+function reward(s,v){const all=Object.values(s.players),k=EZ.COIN_SCALE[Math.min(5,all.length)-1];all.forEach(p=>p.coins+=Math.round(v*k*p.coinMul*EZ.DIFF[EZ.diff].coin))}
 function playerStep(s,p,i,dt){
  p.hurt-=dt;p.cool-=dt;p.dash-=dt;p.dashWait-=dt;if(p.hp<=0)return;
  const w=EZ.WEAPONS[p.weapon],m=Math.max(1,Math.hypot(i.mx||0,i.my||0)),mx=(i.mx||0)/m,my=(i.my||0)/m;
@@ -74,15 +75,19 @@ function playerStep(s,p,i,dt){
  if(i.dash&&p.dashWait<=0){p.dash=p.dashTime;p.dashWait=p.dashCd;p.da=mx||my?Math.atan2(my,mx):p.aim}
  if(p.dash>0){for(let k=0;k<3;k++)move(s,p,Math.cos(p.da)*200*dt,Math.sin(p.da)*200*dt);if(p.dashDmg)s.enemies.concat(s.boss||[]).forEach(e=>{if(dist(e,p)<e.r+14){e.hp-=p.dashDmg*dt*8}})}
  else{const v=p.speed*(s.ice.some(c=>dist(c,p)<40)?.5:1);move(s,p,mx*v*dt,my*v*dt)}
+ if(p.kx||p.ky){move(s,p,p.kx*dt,p.ky*dt);const f=Math.exp(-14*dt);p.kx*=f;p.ky*=f}
  if(p.reloading>0){p.reloading-=dt;if(p.reloading<=0)p.ammo=EZ.mag(p)}
- else if(i.fire&&p.cool<=0){p.ammo=Math.max(0,p.ammo-(w.cost||1));p.shots++;p.cool=w.rate*p.rate;fire(s,p,w);if(p.ammo<=0)p.reloading=p.reload}
- if(i.use)use(s,p);
+ else if((p.charge>0||(i.fire&&p.cool<=0))&&!(w.beam&&(p.charge=(p.charge||0)+dt)<.45)){p.charge=0;p.ammo=Math.max(0,p.ammo-(w.cost||1));p.shots++;p.cool=w.rate*p.rate;fire(s,p,w);const kick={pistol:8,shotgun:20,smg:4,revolver:12,rifle:10,laser:34,minigun:4,launcher:28}[p.weapon]||8;p.kx=(p.kx||0)-Math.cos(p.aim)*kick*14;p.ky=(p.ky||0)-Math.sin(p.aim)*kick*14;if(p.ammo<=0)p.reloading=p.reload}
+ if(i.use){const d=Object.values(s.players).find(q=>q.hp<=0&&dist(p,q)<55);if(d){d.hp=Math.ceil(d.maxHp/2);d.hurt=2;d.revive_t=0;say(s,'Revived!')}else use(s,p)}
  s.items=s.items.filter(it=>{
+  if(it.wait>0)return true;
   const d=dist(it,p);
   if(it.type==='coin'&&d<p.magnet){const a=ang(it,p);it.x+=Math.cos(a)*260*dt;it.y+=Math.sin(a)*260*dt}
   if(d>22)return true;
   if(it.type==='coin')reward(s,it.value);
-  else if(it.type==='crate'){reward(s,10);say(s,'Crate opened')}
+  else if(it.type==='chest'){if(!it.open)it.open=.01;return true}
+  else if(it.type==='heal'){if(p.hp>=p.maxHp)return true;p.hp++}
+  else if(it.type==='shield')p.barrier++;
   else return true;
   return false;
  });
@@ -194,7 +199,15 @@ EZ.step=function(s,inputs,dt){
  if(s.phase==='arrive'){walk();if((s.t-=dt)<=0){s.phase='explore';s.startOpen=true}return}
  if(s.phase==='reward'){walk();if(all.every(p=>p.picked)){s.phase='climb';s.t=3.2}return}
  if(s.phase==='climb'){walk();if((s.t-=dt)<=0)s.phase=s.level<EZ.BUILT?'next':'won';return}
+ s.items.slice().forEach(h=>{if(!h.open)return;h.open+=dt;if(h.open<.8||h.done)return;h.done=true;say(s,'Chest opened');
+  const drop=(type,a,x)=>s.items.push({id:++s.n,type,x:h.x,y:h.y,vx:Math.cos(a)*150,vy:Math.sin(a)*150,wait:.6,...x});
+  for(let k=0;k<5;k++)drop('coin',k*1.256,{value:2});
+  const n=s.floor.rnd();if(n<.4)drop('heal',1.57);else if(n<.7)drop('shield',1.57);else drop('gun',1.57,{gun:['shotgun','smg','revolver','rifle','laser','minigun','launcher'][s.floor.rnd()*7|0]})});
+ s.items=s.items.filter(h=>!(h.open>2.2));
+ s.items.forEach(c=>{if(c.wait>0){c.wait-=dt;move(s,{...c,r:4,get x(){return c.x},set x(v){c.x=v},get y(){return c.y},set y(v){c.y=v}},c.vx*dt,c.vy*dt);const f=Math.exp(-6*dt);c.vx*=f;c.vy*=f}});
+ const life=()=>all.reduce((a,p)=>a+p.hp+p.barrier,0),before=life();s.comboT=(s.comboT||0)-dt;if(s.comboT<=0)s.combo=0;all.forEach(p=>p.runTime=(p.runTime||0)+dt);s.life=before;
  all.forEach(p=>playerStep(s,p,inputs[p.id]||{},dt));
+ if(s.lastLife!=null&&life()<s.lastLife)s.combo=s.comboT=0;s.lastLife=life();
  const ps=all.filter(p=>p.hp>0);if(!ps.length){s.phase='dead';return}
  // Revive: a standing teammate stays close for 3 seconds.
  all.forEach(p=>{if(p.hp>0)return;p.revive_t=ps.some(q=>dist(p,q)<34)?p.revive_t+dt:0;if(p.revive_t>=3){p.hp=Math.ceil(p.maxHp/2);p.revive_t=0;p.hurt=2}});
@@ -207,7 +220,7 @@ EZ.step=function(s,inputs,dt){
   const first=ps[0];s.phase='boss';s.door='locked';say(s,['THE WARDEN','THE SMELTER','THE DIRECTOR','THE BROOD MOTHER','THE OPERATOR'][s.level-1]);all.forEach(p=>{if(!inside(p)){p.x=first.x;p.y=first.y}});
   let x=br.cx*T,y=br.cy*T;if(Math.hypot(x-first.x,y-first.y)<130)x+=first.x<x?140:-140;
   const hp=Math.round([600,850,1050,1200,1800][s.level-1]);
-  s.boss={id:++s.n,x,y,r:24,hp,maxHp:hp,state:'idle',t:1.2,turn:0,hurt:0,angle:0};
+  s.boss={id:++s.n,x,y,r:24,hp,maxHp:hp,state:'idle',t:2.4,turn:0,hurt:0,angle:0};
  }
  s.enemies.forEach(e=>enemyStep(s,e,ps,dt));
  if(s.boss)[bossStep,smelterStep,directorStep,broodStep,operatorStep][s.level-1](s,s.boss,ps,dt);
@@ -216,7 +229,9 @@ EZ.step=function(s,inputs,dt){
  s.bullets=s.bullets.filter(b=>bulletStep(s,b,ps,dt));
  s.enemies=s.enemies.filter(e=>{
   if(e.hp>0)return true;
-  s.items.push({id:++s.n,type:'coin',x:e.x,y:e.y,value:EZ.ENEMIES[e.kind].coin});
+  s.combo=s.comboT>0?(s.combo||0)+1:1;s.comboT=3;all.forEach(p=>p.runKills=(p.runKills||0)+1);
+  const total=Math.round(EZ.ENEMIES[e.kind].coin*(1+Math.min(s.combo-1,10)*.1)),turn=s.floor.rnd()*6.283;
+  for(let k=0;k<3;k++){const a=turn+k*2.094;s.items.push({id:++s.n,type:'coin',x:e.x,y:e.y,vx:Math.cos(a)*170,vy:Math.sin(a)*170,wait:.45,value:Math.floor(total/3)+(k<total%3?1:0)})}
   all.forEach(p=>{if(p.vamp&&++p.kills%15===0)EZ.gain(p,p.vamp)});
   return false;
  });
